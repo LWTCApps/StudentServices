@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>System | LWTC Student Services administration</title><meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="../../assets/fav.png">
+<link rel="stylesheet" href="../../assets/brand-fonts.css"><link rel="stylesheet" href="../../assets/admin.css?v=20261112">
+<style>
+.mode-opts{display:grid;gap:12px;grid-template-columns:1fr 1fr;margin:8px 0 16px}
+@media(max-width:760px){.mode-opts{grid-template-columns:1fr}}
+.mode-opt{display:flex;gap:12px;align-items:flex-start;border:2px solid var(--line);border-radius:12px;padding:14px 16px;cursor:pointer;background:#fff;font-weight:400}
+.mode-opt:has(input:checked){border-color:var(--ink);box-shadow:0 0 0 3px #E7F3F7}
+.mode-opt.disabled{opacity:.6;cursor:not-allowed}
+.mode-opt strong{display:block;font-size:17px;margin-bottom:2px}
+.mode-opt input{margin-top:3px}
+.mode-opt .why{display:block;color:var(--error);font-size:14px;font-weight:600;margin-top:6px}
+.now{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:0 0 6px}
+.now .big{font:400 22px/1.2 var(--display)}
+.checks td:first-child{white-space:nowrap}
+.checks .fix{display:block;color:var(--muted);font-size:14px;margin-top:4px}
+.pill.bad{background:#FBE4E2;color:#7A1510}.pill.warn{background:#FFF1D6;color:#5A3A00}.pill.ok{background:#E8F3E1;color:#25501A}.pill.info{background:#E7F3F7;color:#17394A}
+.summary-line{display:flex;gap:18px;flex-wrap:wrap;margin:0 0 12px;font-weight:600}
+.out{margin:8px 0 0;font-weight:600}
+details.guide{border:2px solid var(--line);border-radius:12px;padding:0 18px;margin-top:12px;background:#fff}
+details.guide>summary{cursor:pointer;font-weight:700;padding:14px 0}
+details.guide ol{padding-left:22px}details.guide li{margin-bottom:8px}
+code{background:var(--surface);padding:1px 5px;border-radius:4px;font-size:14px}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="bar" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div class="wrap">
+  <header class="top"><a href="../../" aria-label="Student Services home"><span class="logo" role="img" aria-label="Lorenzo Walker Technical College"></span></a><div class="who">Signing in…</div></header>
+  <nav class="main" aria-label="Administration"></nav>
+  <main id="main">
+    <h1>System</h1>
+    <p class="sub">Check that everything the site needs is connected, and choose where student submissions are kept. Settings, uploaded documents and site content are always kept in Cloudflare (KV and R2); this page decides where the submissions themselves go.</p>
+    <div id="body"><p class="muted">Checking…</p></div>
+  </main>
+</div>
+<script src="../../assets/admin.js?v=20261210"></script>
+<script>
+(function(){
+  var el=ADM.el,$=ADM.$,R=null,manage=false;
+  var MODE={flow:'SharePoint (Power Automate flow)',d1:'Cloudflare D1'};
+  function card(host,title){if(title)host.appendChild(el('h2',null,title));var c=el('div','card');c.style.marginBottom='12px';host.appendChild(c);return c}
+  function btn(text,cls,fn){var b=el('button','btn '+(cls||'alt small'),text);b.type='button';b.addEventListener('click',fn);return b}
+  function busy(b,on,label){if(on){b.dataset.t=b.textContent;b.textContent=label||'Working…';b.disabled=true}else{b.textContent=b.dataset.t||b.textContent;b.disabled=false}}
+  function counts(){var c={ok:0,warn:0,bad:0,info:0};R.checks.forEach(function(x){c[x.status]++});return c}
+
+  function draw(){
+    var host=$('#body');host.textContent='';
+    var c=counts();
+    var top=el('div','summary-line');
+    top.appendChild(el('span',null,'Worker version '+R.version));
+    top.appendChild(el('span',null,c.bad?c.bad+' problem'+(c.bad===1?'':'s')+' to fix':'No problems'));
+    if(c.warn)top.appendChild(el('span',null,c.warn+' warning'+(c.warn===1?'':'s')));
+    top.appendChild(btn('Check again','alt small',function(){var b=this;busy(b,true,'Checking…');load().then(function(){ADM.toast('Checked.')},function(e){busy(b,false);ADM.toast(ADM.errText(e),true)})}));
+    host.appendChild(top);
+    if(c.bad)host.appendChild(el('div','banner bad','Some things need fixing before the site works fully. Each problem below says what to do.'));
+    storage(host);database(host);checks(host);history(host);guide(host);
+  }
+
+  /* ---------- where submissions are kept ---------- */
+  function storage(host){
+    var S=R.storage,box=card(host,'Where submissions are kept');
+    var now=el('div','now');now.appendChild(el('span','big',MODE[S.mode]+(S.mode==='d1'&&S.mirrorToFlow?' + copy in SharePoint':'')));
+    now.appendChild(el('span','pill '+(S.mode==='d1'?'blue':'live'),'In use now'));box.appendChild(now);
+    box.appendChild(el('p','hint',S.updatedAt?'Last changed by '+S.updatedBy+' on '+ADM.fmt(S.updatedAt)+'.':'Never changed: the site has always used the Power Automate flow.'));
+    if(!manage){box.appendChild(el('p','muted','You can see this setting but not change it (that needs “Change system settings”).'));return}
+
+    var opts=el('div','mode-opts'),pick=S.mode;box.appendChild(opts);
+    function opt(val,title,desc,ready,why){
+      var l=el('label','mode-opt'+(ready?'':' disabled')),i=el('input');i.type='radio';i.name='mode';i.value=val;i.checked=S.mode===val;i.disabled=!ready;
+      i.addEventListener('change',function(){pick=val;sync()});
+      var t=el('span');t.appendChild(el('strong',null,title));t.appendChild(document.createTextNode(desc));if(!ready)t.appendChild(el('span','why',why));
+      l.appendChild(i);l.appendChild(t);opts.appendChild(l);
+    }
+    opt('flow',MODE.flow,'Submissions are saved to the SharePoint list by your Power Automate flow, which also sends the emails (unless Resend is set up). This is how the site has always worked.',R.ready.flow||S.mode==='flow','Not available: FLOW_URL and FLOW_SECRET aren’t set on the Worker.');
+    opt('d1',MODE.d1,'Submissions are saved in a Cloudflare D1 database. The staff console reads and updates them there, and emails are sent by this Worker (Resend, or the flow’s sendEmails if Resend isn’t set up). No dependence on Power Automate for storage.',R.ready.d1||S.mode==='d1','Not available yet: connect the D1 database and create its tables (below).');
+
+    var mirWrap=el('div');box.appendChild(mirWrap);
+    var ml=el('label','chk'),mi=el('input');mi.type='checkbox';mi.checked=S.mirrorToFlow;mi.disabled=!R.ready.flow;
+    var ms=el('span',null,'Also copy each new submission to SharePoint');ms.appendChild(el('small',null,R.ready.flow?'A safety net while you move over: the flow records each new submission without emailing anyone, so switching back to the flow loses nothing. Status, balance and notes changed in the staff console stay in D1 only.':'Needs FLOW_URL and FLOW_SECRET on the Worker.'));
+    ml.appendChild(mi);ml.appendChild(ms);mirWrap.appendChild(ml);
+    var note=el('input');note.type='text';note.maxLength=300;note.placeholder='Optional, for example “Go-live for spring term”';
+    var nf=ADM.field('Note for the activity log',note,'',"storageNote");nf.style.margin='10px 0 12px';box.appendChild(nf);
+    var row=el('div','toolbar');var save=btn('Save','btn',function(){confirmChange(pick,pick==='d1'&&mi.checked,note.value,save)});row.appendChild(save);box.appendChild(row);
+    function sync(){mirWrap.hidden=pick!=='d1';save.disabled=pick===S.mode&&(pick!=='d1'||mi.checked===S.mirrorToFlow)}
+    mi.addEventListener('change',sync);sync();
+  }
+  function confirmChange(mode,mirror,note,b){
+    var body=el('div'),S=R.storage,d=R.d1||{};
+    if(mode==='d1'){
+      body.appendChild(el('p',null,'From the moment you confirm, new submissions are saved in Cloudflare D1 and the staff console shows what is in D1.'));
+      var ul=el('ul');
+      ul.appendChild(el('li',null,d.rows?'D1 already holds '+d.rows+' submission'+(d.rows===1?'':'s')+'.':'D1 is empty. Use “Copy from SharePoint to D1” first if staff need to see past submissions.'));
+      ul.appendChild(el('li',null,mirror?'Each new submission is also copied to SharePoint (the flow won’t email anyone for those copies).':'New submissions are not copied to SharePoint. If you switch back later, use “Copy to SharePoint” first.'));
+      var em=R.checks.filter(function(x){return x.area==='Email'&&x.status!=='ok'});
+      em.forEach(function(x){ul.appendChild(el('li',null,x.label+': '+x.detail))});
+      body.appendChild(ul);
+    }else{
+      body.appendChild(el('p',null,'From the moment you confirm, new submissions go to SharePoint through the Power Automate flow, and the staff console shows what is in SharePoint.'));
+      if(d.ok&&d.notInFlow)body.appendChild(el('div','banner warn',d.notInFlow+' submission'+(d.notInFlow===1?' is':'s are')+' only in D1. Staff won’t see '+(d.notInFlow===1?'it':'them')+' in the console after this change. Cancel and use “Copy to SharePoint” first, or go ahead and copy later.'));
+      body.appendChild(el('p','hint','The data in D1 stays where it is. You can switch back at any time.'));
+    }
+    ADM.dialog('Keep submissions in '+MODE[mode]+(mirror?' + SharePoint copy':'')+'?',body,[
+      {label:'Cancel',alt:true},
+      {label:'Yes, switch now',onClick:function(){
+        busy(b,true,'Saving…');
+        ADM.api('/api/admin/system/storage',{body:{mode:mode,mirrorToFlow:mirror,note:note,baseVersion:R.storage.version}}).then(function(j){R=j;draw();ADM.toast('Saved. Submissions are now kept in '+MODE[mode]+'.')}).catch(function(e){busy(b,false);ADM.toast(ADM.errText(e),true)});
+      }}
+    ]);
+  }
+
+  /* ---------- the D1 database ---------- */
+  function database(host){
+    var d=R.d1||{},box=card(host,'Submission database (Cloudflare D1)');
+    var line=el('div','summary-line');
+    if(d.reason==='not-bound')line.appendChild(el('span',null,'Not connected to the Worker.'));
+    else if(!d.ok)line.appendChild(el('span',null,d.reason==='error'?'Connected, but it answered with an error.':'Connected, tables not created yet.'));
+    else{line.appendChild(el('span',null,d.rows+' submission'+(d.rows===1?'':'s')));if(d.latest)line.appendChild(el('span',null,'Newest '+ADM.fmt(d.latest)));line.appendChild(el('span',null,d.notInFlow+' only in D1 (not in SharePoint)'))}
+    box.appendChild(line);
+    if(!manage)return;
+    var out=el('p','out');out.setAttribute('aria-live','polite');
+    var row=el('div','toolbar');
+    var init=btn(d.ok?'Update the tables':'Create the tables','alt small',function(){busy(init,true);ADM.api('/api/admin/system/d1/init',{body:{}}).then(function(j){R=j;draw();ADM.toast('The D1 tables are ready.')}).catch(function(e){busy(init,false);out.textContent=ADM.errText(e)})});
+    init.disabled=d.reason==='not-bound';row.appendChild(init);
+    var imp=btn('Copy from SharePoint to D1','alt small',function(){
+      if(!window.confirm('Copy every submission the flow returns into D1? Records already in D1 (same reference) are left alone, so this is safe to repeat.'))return;
+      busy(imp,true,'Copying…');out.textContent='';
+      ADM.api('/api/admin/system/import',{body:{}}).then(function(j){R=j;draw();ADM.toast('Copied '+j.added+' new record'+(j.added===1?'':'s')+' ('+j.alreadyThere+' already in D1'+(j.skipped?', '+j.skipped+' skipped':'')+').')}).catch(function(e){busy(imp,false);out.textContent=ADM.errText(e)});
+    });
+    imp.disabled=!(d.ok&&R.ready.flow);row.appendChild(imp);
+    var cp=btn('Copy to SharePoint ('+(d.notInFlow||0)+')','alt small',function(){
+      if(!window.confirm('Copy up to 25 submissions that are only in D1 into SharePoint? The flow is told not to email anyone. Staff review details made in D1 are not copied, so those SharePoint records start as New.'))return;
+      busy(cp,true,'Copying…');out.textContent='';
+      ADM.api('/api/admin/system/copy-to-flow',{body:{}}).then(function(j){R=j;draw();ADM.toast('Copied '+j.copied+(j.failed?', '+j.failed+' failed':'')+'. '+j.left+' still only in D1.',!!j.failed)}).catch(function(e){busy(cp,false);out.textContent=ADM.errText(e)});
+    });
+    cp.disabled=!(d.ok&&R.ready.flow&&d.notInFlow);row.appendChild(cp);
+    box.appendChild(row);
+    var t=el('div','toolbar');
+    var tf=btn('Test the flow','alt small',function(){busy(tf,true,'Testing…');ADM.api('/api/admin/system/flow/test',{body:{}}).then(function(j){busy(tf,false);out.textContent=j.reachable?'The flow answered in '+(j.ms/1000).toFixed(1)+' s and returned '+j.items+' submission'+(j.items===1?'':'s')+'.':'The flow didn’t answer properly'+(j.status?' (HTTP '+j.status+')':'')+'. Check FLOW_URL, FLOW_SECRET and the flow’s run history.'}).catch(function(e){busy(tf,false);out.textContent=ADM.errText(e)})});
+    tf.disabled=!R.ready.flow;t.appendChild(tf);
+    var tr=btn('Test document storage','alt small',function(){busy(tr,true,'Testing…');ADM.api('/api/admin/system/r2/test',{body:{}}).then(function(j){busy(tr,false);out.textContent=j.working?'R2 is working: a test file was written, read back and deleted.':'R2 didn’t work'+(j.message?': '+j.message:'.')}).catch(function(e){busy(tr,false);out.textContent=ADM.errText(e)})});
+    tr.disabled=!R.bindings.docs;t.appendChild(tr);
+    box.appendChild(t);box.appendChild(out);
+  }
+
+  /* ---------- checks ---------- */
+  function checks(host){
+    host.appendChild(el('h2',null,'Checks'));
+    var areas=[];R.checks.forEach(function(x){if(areas.indexOf(x.area)<0)areas.push(x.area)});
+    var LBL={ok:'OK',warn:'Warning',bad:'Problem',info:'Note'};
+    areas.forEach(function(a){
+      host.appendChild(el('h3',null,a));
+      var w=el('div','tablewrap card checks');w.style.padding='0 8px';w.style.marginBottom='12px';var t=el('table'),tb=el('tbody');t.appendChild(tb);w.appendChild(t);
+      R.checks.filter(function(x){return x.area===a}).forEach(function(x){
+        var tr=el('tr');var c1=el('td');c1.appendChild(el('span','pill '+x.status,LBL[x.status]));tr.appendChild(c1);
+        var c2=el('td');c2.appendChild(el('strong',null,x.label));c2.appendChild(el('div',null,x.detail));if(x.fix)c2.appendChild(el('span','fix','What to do: '+x.fix));tr.appendChild(c2);tb.appendChild(tr);
+      });
+      host.appendChild(w);
+    });
+  }
+  function history(host){
+    var h=R.storage.history||[];if(!h.length)return;
+    host.appendChild(el('h2',null,'Changes to where submissions are kept'));
+    var w=el('div','tablewrap'),t=el('table'),hd=el('thead'),hr=el('tr');['When','Who','From','To','Note'].forEach(function(x){hr.appendChild(el('th',null,x))});hd.appendChild(hr);t.appendChild(hd);
+    var tb=el('tbody');h.forEach(function(x){var tr=el('tr');[ADM.fmt(x.at),x.by,x.from,x.to,x.note||''].forEach(function(v){tr.appendChild(el('td',null,v))});tb.appendChild(tr)});t.appendChild(tb);w.appendChild(t);host.appendChild(w);
+  }
+  function guide(host){
+    var d=el('details','guide');d.appendChild(el('summary',null,'How to move submissions to Cloudflare D1'));
+    var ol=el('ol');
+    [['In the Cloudflare dashboard, go to Storage & Databases › D1 and create a database (for example ',['lwtc-student-services'],').'],
+     ['Open the Worker › Settings › Bindings › Add › D1 database. Variable name ',['DB'],', and choose the database. Deploy.'],
+     ['Make sure the R2 bucket is bound as ',['DOCS'],' and the KV namespace as ',['SCHEDULE_KV'],' (they already are if uploads and settings work).'],
+     ['Add a secret ',['UPLOAD_SECRET'],' (any long random text), so uploads keep working if you later remove the flow’s secret.'],
+     ['For email without the flow: set ',['EMAIL_MODE'],' to ',['resend'],' and bind your email-relay Worker as ',['EMAIL'],'. Then turn on routing in Notifications so staff are emailed.'],
+     ['Come back here, press “Check again”, then “Create the tables”.'],
+     ['Press “Copy from SharePoint to D1” so staff keep seeing past submissions. It’s safe to repeat right before you switch.'],
+     ['Choose Cloudflare D1 above. Ticking “Also copy each new submission to SharePoint” is a good safety net for the first weeks.'],
+     ['To go back at any time: press “Copy to SharePoint” if anything is only in D1, then choose the flow above. Nothing is deleted from either place.']
+    ].forEach(function(parts){var li=el('li');parts.forEach(function(p){if(Array.isArray(p))li.appendChild(el('code',null,p[0]));else li.appendChild(document.createTextNode(p))});ol.appendChild(li)});
+    d.appendChild(ol);host.appendChild(d);
+  }
+
+  function load(){return ADM.api('/api/admin/system').then(function(j){R=j;draw()})}
+  ADM.init({page:'system'}).then(function(){
+    if(!ADM.can('system.view')&&!ADM.can('system.manage')){var m=$('main');m.textContent='';m.appendChild(el('h1',null,'No access to this area'));m.appendChild(el('p','sub','Your role doesn’t include the system check. Ask an administrator to give you “See the system check”.'));return}
+    manage=ADM.can('system.manage');
+    return load();
+  }).catch(function(e){if(e&&!e.auth&&!e.forbidden){$('#body').textContent='';$('#body').appendChild(el('div','banner bad',ADM.errText(e)))}});
+})();
+</script>
+</body>
+</html>
