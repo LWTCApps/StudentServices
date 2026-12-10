@@ -1,4 +1,4 @@
-/* LWTC Financial Aid Administration: shared helpers (sign-in, permissions, navigation, API calls). */
+/* LWTC Student Services Administration: shared helpers (sign-in, permissions, navigation, API calls). */
 (function(){
   var A=window.ADM={me:null};
   function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
@@ -32,10 +32,12 @@
     if(e.error==='self_lockout')return 'That would remove your own ability to manage access. Ask another administrator to make this change.';
     if(e.error==='stale')return 'Someone published a newer version while you were editing. Reload the page and re-apply your changes.';
     if(e.error==='too_large')return 'That is too large.';
-    if(e.error==='not_found'&&e.status===404)return 'This page needs a newer Worker than the one that is running. Update worker.financial-aid.js to the latest version (check /api/version), then reload.';
+    if(e.error==='storage_unavailable')return 'Submissions are set to be kept in Cloudflare D1, but the database isn\u2019t ready. Open System to fix it.';
+    if(e.error==='not_found'&&e.status===404)return 'This page needs a newer Worker than the one that is running. Update the Worker to the latest version (check /api/version), then reload.';
+    if(typeof e.message==='string'&&e.message)return e.message;
     return 'That didn\u2019t work ('+(e.error||'error')+'). Try again.';
   };
-  var NAV=[['Home','../','admin'],['Forms','../forms/','forms'],['Users & access','../users/','users'],['Site content','../site/','content'],['Notifications','../notifications/','notifications'],['Activity log','../activity/','audit'],['Schedule','../../staff/schedule/','schedule'],['Staff console','../../staff/','console']];
+  var NAV=[['Home','../','admin'],['Forms','../forms/','forms'],['Users & access','../users/','users'],['Site content','../site/','content'],['Notifications','../notifications/','notifications'],['Activity log','../activity/','audit'],['System','../system/','system'],['Schedule','../../staff/schedule/','schedule'],['Staff console','../../staff/','console']];
   /** init({page, need, root}) -> Promise(me). Builds the header and navigation, and handles sign-in and permission problems. */
   A.init=function(o){
     o=o||{};var root=o.root||'../';
@@ -60,7 +62,7 @@
       if(x.r.status===401){main.textContent='';main.appendChild(el('div','banner bad','Your sign-in expired. Reload this page to sign in again.'));throw {auth:true}}
       if(x.r.status===403||!x.j.ok){
         main.textContent='';var h=el('h1',null,'No access');main.appendChild(h);
-        main.appendChild(el('p','sub','You are signed in, but you don\u2019t have permission to use the Financial Aid administration site. If you should, ask a Financial Aid administrator to give you a role.'));
+        main.appendChild(el('p','sub','You are signed in, but you don\u2019t have permission to use the Student Services administration site. If you should, ask a Student Services administrator to give you a role.'));
         var a=el('a','btn alt','Go to the staff console');a.href=root+'../staff/';main.appendChild(a);throw {forbidden:true};
       }
       A.me=x.j;
