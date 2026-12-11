@@ -67,6 +67,7 @@
       }
       A.me=x.j;
       var who=A.$('.who');if(who)who.textContent='Signed in as '+A.me.email+(A.me.roles&&A.me.roles.length?' \u00b7 '+A.me.roles.join(', '):'');
+      if(who){var pk=el('a',null,'Passkeys');pk.href=root+'../staff/passkeys/';pk.style.marginLeft='10px';who.appendChild(pk)}
       var nav=A.$('nav.main');if(nav){
         nav.textContent='';
         NAV.forEach(function(n){
