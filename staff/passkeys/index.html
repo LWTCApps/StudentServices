@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Passkeys | LWTC Student Services staff</title><meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="../../assets/fav.png">
+<link rel="stylesheet" href="../../assets/brand-fonts.css"><link rel="stylesheet" href="../../assets/admin.css?v=20261102">
+<style>
+.steps{counter-reset:s;list-style:none;padding:0;margin:0 0 8px}
+.steps li{counter-increment:s;position:relative;padding:0 0 16px 52px;min-height:40px}
+.steps li::before{content:counter(s);position:absolute;left:0;top:-2px;width:36px;height:36px;border-radius:50%;background:var(--ink);color:#fff;font:700 17px/36px var(--text);text-align:center}
+.steps strong{display:block;font-size:17px}
+.ui{font-weight:700;background:var(--surface);padding:1px 6px;border-radius:4px;white-space:nowrap}
+.now{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:17px}
+.card + .card{margin-top:16px}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="bar" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div class="wrap">
+  <header class="top"><a href="../../" aria-label="Student Services home"><span class="logo" role="img" aria-label="Lorenzo Walker Technical College"></span></a><div class="who" id="who"></div></header>
+  <nav class="main" aria-label="Staff"><a href="../">Staff console</a><a href="./" aria-current="page">Passkeys</a></nav>
+  <main id="main">
+    <h1>Sign in with a passkey</h1>
+    <p class="sub">A passkey lets you sign in with your fingerprint, face, device PIN or security key instead of waiting for an email code. It is stored on your device or in your password manager, can’t be phished, and nobody else can use it.</p>
+
+    <div class="card" id="nowCard" hidden><div class="now" id="now"></div></div>
+
+    <h2>Set up a passkey</h2>
+    <div class="card">
+      <ol class="steps">
+        <li><strong>Sign out</strong>Passkeys are set up on the Cloudflare sign-in page, so start signed out.</li>
+        <li><strong>Open the staff console</strong>On the sign-in page, choose <span class="ui">Sign in with a passkey</span>, then <span class="ui">Don’t have a passkey? Set one up</span>.</li>
+        <li><strong>Confirm it’s you</strong>Sign in the way you do today (for example with the code emailed to you). This happens only once per passkey.</li>
+        <li><strong>Name it and add it</strong>Give it a name you’ll recognise (such as “Work laptop”), choose <span class="ui">Add passkey</span>, and follow your device’s prompts.</li>
+      </ol>
+      <div class="toolbar"><a class="btn" href="/cdn-cgi/access/logout" id="signout">Sign out and set up a passkey</a></div>
+      <p class="hint">After signing out, open the staff console (<a href="../">/staff/</a>) to reach the sign-in page.</p>
+    </div>
+
+    <h2>Next time you sign in</h2>
+    <div class="card">
+      <p>Choose <span class="ui">Sign in with a passkey</span> and confirm with your fingerprint, face, PIN or security key. You don’t need to type your email address.</p>
+      <p class="hint">Your role and the forms you can see don’t change: they are the same whichever way you sign in.</p>
+    </div>
+
+    <h2>Add, rename or remove passkeys</h2>
+    <div class="card">
+      <p>On the sign-in page, choose <span class="ui">Manage passkeys</span>. You confirm who you are with your usual sign-in first. Add one passkey on each computer or phone you use, unless your password manager syncs them.</p>
+      <p><strong>Lost a device?</strong> Remove its passkey with <span class="ui">Manage passkeys</span>, or ask an administrator to remove it in Cloudflare Zero Trust (Team &amp; Resources › Users › your name › Passkeys).</p>
+    </div>
+    <p class="hint" id="noPk" hidden>If you don’t see <span class="ui">Sign in with a passkey</span> on the sign-in page, passkeys haven’t been switched on for this site yet. Ask a Student Services administrator.</p>
+  </main>
+</div>
+<script>
+(function(){
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+  var NAMES={passkeys:'a passkey',onetimepin:'an emailed one-time code',azureAD:'your Microsoft account',google:'your Google account','google-apps':'your Google Workspace account',okta:'Okta',saml:'single sign-on',oidc:'single sign-on',github:'GitHub'};
+  fetch('/api/staff/me',{credentials:'same-origin',redirect:'manual'}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.email)document.getElementById('who').textContent='Signed in as '+j.email}).catch(function(){});
+  // Cloudflare Access describes the current sign-in at this address (same site, read-only).
+  fetch('/cdn-cgi/access/get-identity',{credentials:'same-origin',redirect:'manual'}).then(function(r){return r.ok?r.json():null}).then(function(id){
+    if(!id)return;
+    var type=(id.idp&&id.idp.type)||'',box=document.getElementById('now');
+    var pk=type==='passkeys';
+    box.appendChild(el('span','pill '+(pk?'live':'blue'),pk?'Passkey':'Current sign-in'));
+    box.appendChild(document.createTextNode(pk?'You signed in with a passkey. Nothing else to do.':'You signed in with '+(NAMES[type]||'your usual login method')+'. Set up a passkey below to sign in faster next time.'));
+    document.getElementById('nowCard').hidden=false;
+    if(!pk)document.getElementById('noPk').hidden=false;
+  }).catch(function(){});
+  document.getElementById('signout').addEventListener('click',function(e){
+    if(!window.confirm('Sign out now? You’ll sign back in on the next page, where you can set up a passkey. Save any unsaved work in other tabs first.'))e.preventDefault();
+  });
+})();
+</script>
+</body>
+</html>
