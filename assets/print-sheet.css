@@ -1,21 +1,24 @@
-/* LWTC printed form: Financial Options & Payment Responsibility (Student Acknowledgement Form)
-   Used by the student form (confirmation screen) and the staff console. Brand: ink #231F20 text,
+/* LWTC printed forms (assets/print-sheet.js). Used by the student form (confirmation screen) and the staff console.
+   Each .pp is one real letter-size sheet: the page margins are inside it, the printed page itself has none. With no
+   page margin the browser has nowhere to print its own date, title, URL and page number, so only our footer shows. Brand: ink #231F20 text,
    the four hue gradients as large fields only, Alfa Slab One headlines, Source Sans 3 text,
    speech-bubble shapes (see lwtc-brandguide.lwtc.app). */
 #printSheet{display:none}
 @media print{
-  @page{size:letter;margin:0.35in 0.5in 0.5in}
+  @page{size:letter;margin:0}
   body.print-sheet{margin:0!important;background:#fff!important}
   body.print-sheet>*:not(#printSheet){display:none!important}
   body.print-sheet #printSheet{display:block}
 }
-#printSheet{width:7.5in;font-family:"Source Sans 3","Source Sans Pro",system-ui,"Segoe UI",Arial,sans-serif;color:#231F20;font-size:9pt;line-height:1.3;-webkit-print-color-adjust:exact;print-color-adjust:exact;
+#printSheet{width:8.5in;font-family:"Source Sans 3","Source Sans Pro",system-ui,"Segoe UI",Arial,sans-serif;color:#231F20;font-size:9pt;line-height:1.3;-webkit-print-color-adjust:exact;print-color-adjust:exact;
   --ink:#231F20;--muted:#5D5557;--line:#DDD8D6;--surface:#F7F5F4;
   --orange:linear-gradient(90deg,#F58220,#F05A2B);--green:linear-gradient(90deg,#BDD14F,#6EA141);--gold:linear-gradient(90deg,#FFC45A,#F9A03C);--blue:linear-gradient(90deg,#54ADC3,#3A7B96)}
 #printSheet *{box-sizing:border-box}
 #printSheet h1,#printSheet h3,#printSheet h4,#printSheet h5,#printSheet h6,#printSheet .slab{font-family:"Alfa Slab One","Clarendon Black",Rockwell,"Roboto Slab",Georgia,serif;font-weight:400;letter-spacing:0}
-#printSheet .pp{height:10.02in;position:relative;overflow:hidden;break-after:page;page-break-after:always}
+/* one sheet: 0.35in top, 0.5in sides; the footer sits in the bottom 0.62in; .p-body is the space content may use */
+#printSheet .pp{width:8.5in;height:11in;padding:.35in .5in 0;position:relative;overflow:hidden;break-after:page;page-break-after:always;break-inside:avoid}
 #printSheet .pp:last-child{break-after:auto;page-break-after:auto}
+#printSheet .p-body{height:calc(11in - .35in - .62in);overflow:hidden}
 #printSheet .o{--g:var(--orange)}#printSheet .gr{--g:var(--green)}#printSheet .go{--g:var(--gold)}#printSheet .bl{--g:var(--blue)}
 /* speech bubbles: a circle with one square corner */
 #printSheet .bub{background:var(--g);color:var(--ink);border-radius:50%;border-bottom-left-radius:0;display:inline-flex;align-items:center;justify-content:center;flex:none;font-weight:700}
@@ -106,7 +109,7 @@
 #printSheet .p-oline .gap{width:14pt}
 #printSheet .p-oline .u{display:inline-block;min-width:1.3in;border-bottom:1pt solid var(--ink);font-weight:600;padding:0 3pt;min-height:12pt}
 #printSheet .p-oline .u.wide{min-width:2.6in}
-#printSheet .p-foot{position:absolute;left:0;right:0;bottom:0;border-top:.75pt solid var(--line);padding-top:4pt;font-size:7.6pt;color:var(--muted);display:flex;justify-content:space-between;gap:12pt}
+#printSheet .p-foot{position:absolute;left:.5in;right:.5in;bottom:.38in;border-top:.75pt solid var(--line);padding-top:4pt;font-size:7.6pt;color:var(--muted);display:flex;justify-content:space-between;gap:12pt}
 
 /* ---- configurable parts: additional answers, documents, generic forms ---- */
 #printSheet .p-qa{border-top:.6pt solid var(--muted)}
@@ -116,9 +119,8 @@
 #printSheet .p-docs{margin:4pt 0 8pt;padding-left:16pt;font-size:9.6pt}
 #printSheet .p-docs li{margin-bottom:3pt}
 #printSheet .p-pg{white-space:nowrap}
-#printSheet .pp.flow{height:auto;overflow:visible;position:static;break-after:auto;page-break-after:auto}
-#printSheet .p-foot.flowfoot{position:static;margin-top:18pt}
-#printSheet .sheet.gen .p-ack,#printSheet .sheet.gen .p-sig{break-inside:avoid}
-@media print{
-  #printSheet .sheet.gen .p-ar{break-inside:avoid}
-}
+/* the first block on a continuation page shouldn't start with a gap */
+#printSheet .p-body>.p-h:first-child{margin-top:0}
+#printSheet .p-ack{margin-bottom:2pt}
+#printSheet .p-sigblock{padding-top:2pt}
+#printSheet .p-sigblock .p-sig:first-of-type{margin-top:10pt}
