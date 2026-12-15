@@ -143,7 +143,7 @@ fieldset.checks input{width:20px;height:20px;min-height:0;margin:2px 0 0;flex:no
 <div class="wrap">
   <header class="top">
     <a href="../" aria-label="Student Services home"><span class="logo" role="img" aria-label="Lorenzo Walker Technical College"></span></a>
-    <div class="who">Signed in as <strong id="me">…</strong><br><a href="../">Student Services home</a> &middot; <a href="schedule/" id="schedLink" hidden>Schedule admin</a><span id="schedSep" hidden> &middot; </span><a href="passkeys/">Passkeys</a> &middot; <a href="/cdn-cgi/access/logout">Sign out</a></div>
+    <div class="who">Signed in as <strong id="me">…</strong><br><a href="../">Student Services home</a> &middot; <a href="schedule/" id="schedLink" hidden>Schedule admin</a><span id="schedSep" hidden> &middot; </span><a href="records/" id="recLink" hidden>Combine records</a><span id="recSep" hidden> &middot; </span><a href="passkeys/">Passkeys</a> &middot; <a href="/cdn-cgi/access/logout">Sign out</a></div>
   </header>
 
   <main>
@@ -170,6 +170,7 @@ fieldset.checks input{width:20px;height:20px;min-height:0;margin:2px 0 0;flex:no
         </select></div>
       <button class="btn alt" id="refresh" type="button">Refresh</button>
       <button class="btn" id="exportBtn" type="button" hidden>Export results…</button>
+      <a class="btn alt" id="recBtn" href="records/" hidden style="text-decoration:none;display:inline-flex;align-items:center">Combine records</a>
     </div>
 
     <div class="filters" id="filters" role="group" aria-label="Filter submissions"></div>
@@ -719,6 +720,7 @@ fieldset.checks input{width:20px;height:20px;min-height:0;margin:2px 0 0;flex:no
     $('#exportBtn').hidden=!ME.can('console.export');
     var m=ME.menus;
     if(m.schedule||j.scheduleAdmin===true){$('#schedLink').hidden=false;$('#schedSep').hidden=false}
+    if(j.records===true){$('#recLink').hidden=false;$('#recSep').hidden=false;$('#recBtn').hidden=false}
     if(m.admin&&!$('#adminLink')){
       var a=el('a',null,'Administration');a.id='adminLink';a.href='../admin/';
       var who=$('.who'),h=$('#schedLink');who.insertBefore(document.createTextNode(' \u00b7 '),h);who.insertBefore(a,h.previousSibling);

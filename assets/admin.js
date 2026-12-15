@@ -37,7 +37,7 @@
     if(typeof e.message==='string'&&e.message)return e.message;
     return 'That didn\u2019t work ('+(e.error||'error')+'). Try again.';
   };
-  var NAV=[['Home','../','admin'],['Forms','../forms/','forms'],['Users & access','../users/','users'],['Site content','../site/','content'],['Notifications','../notifications/','notifications'],['Activity log','../activity/','audit'],['System','../system/','system'],['Schedule','../../staff/schedule/','schedule'],['Staff console','../../staff/','console']];
+  var NAV=[['Home','../','admin'],['Forms','../forms/','forms'],['Users & access','../users/','users'],['Site content','../site/','content'],['Notifications','../notifications/','notifications'],['Activity log','../activity/','audit'],['System','../system/','system'],['Records','../records/','records'],['Schedule','../../staff/schedule/','schedule'],['Staff console','../../staff/','console']];
   /** init({page, need, root}) -> Promise(me). Builds the header and navigation, and handles sign-in and permission problems. */
   A.init=function(o){
     o=o||{};var root=o.root||'../';

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Records | LWTC Student Services administration</title><meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="../../assets/fav.png">
+<link rel="stylesheet" href="../../assets/brand-fonts.css"><link rel="stylesheet" href="../../assets/admin.css?v=20261102">
+<style>
+.switchrow{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.switchrow .state{font:400 22px/1.2 var(--display)}
+.tool{margin-bottom:14px}
+.tool .head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.tool h3{margin:0 0 2px}
+.tool dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:10px 0 12px;font-size:15px}
+.tool dt{font-weight:700;color:var(--muted)}.tool dd{margin:0;overflow-wrap:anywhere}
+.tool code{font-size:13px}
+.out{font-weight:600;margin:8px 0 0}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="bar" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div class="wrap">
+  <header class="top"><a href="../../" aria-label="Student Services home"><span class="logo" role="img" aria-label="Lorenzo Walker Technical College"></span></a><div class="who">Signing in…</div></header>
+  <nav class="main" aria-label="Administration"></nav>
+  <main id="main">
+    <h1>Records</h1>
+    <p class="sub">Combine records lets staff combine a student’s files for one program into a single PDF named for ScanRIP (StudentID_LWTC_SY26-27_Program.pdf), as in the Student Records Guide. It is separate from the forms. Files are combined in the staff member’s browser and are never uploaded to or stored by this site; the activity log records only who combined records and how many files.</p>
+    <div id="errs"></div>
+    <div id="body"><p class="muted">Loading…</p></div>
+  </main>
+</div>
+<script src="../../assets/admin.js?v=20261215"></script>
+<script>
+(function(){
+  var el=ADM.el,$=ADM.$,R=null;
+  function btn(t,c,f){var b=el('button','btn '+(c||'alt small'),t);b.type='button';b.addEventListener('click',f);return b}
+  function draw(){
+    var host=$('#body');host.textContent='';var S=R.settings,T=R.tools,ready=T['pdf-lib'].ready;
+    host.appendChild(el('h2',null,'Combine records in the staff console'));
+    var c=el('div','card');host.appendChild(c);
+    var row=el('div','switchrow');row.appendChild(el('span','pill '+(S.enabled?'live':'off'),S.enabled?'On':'Off'));
+    row.appendChild(el('span','state',S.enabled?'Staff can combine records':'Staff can’t combine records'));c.appendChild(row);
+    c.appendChild(el('p','hint',S.enabled?'Everyone who can open the staff console sees “Combine records” there.':'The staff console doesn’t show Combine records, and its page says it is switched off.'));
+    if(S.updatedBy)c.appendChild(el('p','hint','Last changed by '+S.updatedBy+' on '+ADM.fmt(S.updatedAt)+'.'));
+    var tb=el('div','toolbar');
+    var sw=btn(S.enabled?'Switch off':'Switch on',S.enabled?'alt':'',function(){
+      sw.disabled=true;ADM.api('/api/admin/records',{body:{enabled:!S.enabled,baseVersion:S.version}}).then(function(j){R=j;draw();ADM.toast(j.settings.enabled?'Switched on. Staff now see Combine records.':'Switched off.')}).catch(function(e){sw.disabled=false;ADM.toast(ADM.errText(e),true)});
+    });
+    if(!S.enabled&&!ready){sw.disabled=true;tb.appendChild(sw);tb.appendChild(el('span','muted','Upload the PDF engine below first.'))}else tb.appendChild(sw);
+    c.appendChild(tb);
+
+    host.appendChild(el('h2',null,'PDF tools'));
+    host.appendChild(el('p','sub','Combine records runs on two open-source browser tools. Upload them here; staff browsers load them from this site. Each is checked when uploaded, and browsers refuse a copy that doesn’t match the fingerprint (SHA-256) shown here.'));
+    Object.keys(T).forEach(function(k){tool(host,T[k])});
+  }
+  function tool(host,t){
+    var c=el('div','card tool');host.appendChild(c);
+    var head=el('div','head'),left=el('div');left.appendChild(el('h3',null,t.label));left.appendChild(el('div','muted',t.purpose+(t.required?' Required.':' Optional.')));head.appendChild(left);
+    head.appendChild(el('span','pill '+(t.ready?'live':(t.required?'off':'draft')),t.ready?'Uploaded':'Not uploaded'));c.appendChild(head);
+    var dl=el('dl');
+    function row(k,v,code){if(!v)return;dl.appendChild(el('dt',null,k));var dd=el('dd');if(code)dd.appendChild(el('code',null,v));else dd.textContent=v;dl.appendChild(dd)}
+    if(t.ready){row('File',t.name+' ('+Math.round(t.size/1024)+' KB)');row('SHA-256',t.sha256,true);row('Uploaded',(t.uploadedBy||'')+' · '+ADM.fmt(t.uploadedAt))}
+    row('Where to get it',t.source);
+    c.appendChild(dl);
+    var input=el('input');input.type='file';input.accept='.js,text/javascript,application/javascript';input.hidden=true;c.appendChild(input);
+    var out=el('p','out');out.setAttribute('role','status');
+    var tb=el('div','toolbar');
+    var up=btn(t.ready?'Replace…':'Upload…','alt small',function(){input.click()});tb.appendChild(up);
+    if(t.ready)tb.appendChild(btn('Remove','danger alt small',function(){
+      if(!window.confirm('Remove '+t.label+'?'+(t.required?' Combine records can’t be used without it.':' Staff won’t be able to add .docx files.')))return;
+      ADM.api('/api/admin/records/tools/'+t.slot+'/remove',{body:{}}).then(function(j){R=j;draw();ADM.toast('Removed.')}).catch(function(e){ADM.toast(ADM.errText(e),true)});
+    }));
+    c.appendChild(tb);c.appendChild(out);
+    input.addEventListener('change',function(){
+      var f=input.files&&input.files[0];input.value='';if(!f)return;
+      if(f.size>R.maxBytes){out.textContent='That file is too large (the limit is 2.5 MB).';return}
+      out.textContent='Uploading…';up.disabled=true;
+      f.text().then(function(text){return ADM.api('/api/admin/records/tools/'+t.slot,{body:{name:f.name,content:text}})}).then(function(j){R=j;draw();ADM.toast(t.label+' uploaded.')}).catch(function(e){up.disabled=false;out.textContent=ADM.errText(e)});
+    });
+  }
+  ADM.init({page:'records',need:'records.manage'}).then(function(){return ADM.api('/api/admin/records').then(function(j){R=j;draw()})}).catch(function(e){if(e&&!e.auth&&!e.forbidden)ADM.toast(ADM.errText(e),true)});
+})();
+</script>
+</body>
+</html>

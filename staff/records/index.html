@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Combine records | LWTC Student Services staff</title><meta name="robots" content="noindex,nofollow">
+<link rel="icon" type="image/png" href="../../assets/fav.png">
+<link rel="stylesheet" href="../../assets/brand-fonts.css"><link rel="stylesheet" href="../../assets/admin.css?v=20261102">
+<style>
+.step{display:flex;gap:14px;align-items:flex-start;margin:26px 0 10px}
+.step .n{flex:none;width:38px;height:38px;border-radius:50%;border-bottom-left-radius:0;display:flex;align-items:center;justify-content:center;font:400 18px/1 var(--display);color:var(--ink)}
+.n.o{background:linear-gradient(90deg,#F58220,#F05A2B)}.n.g{background:linear-gradient(90deg,#BDD14F,#6EA141)}.n.y{background:linear-gradient(90deg,#FFC45A,#F9A03C)}.n.b{background:linear-gradient(90deg,#54ADC3,#3A7B96)}
+.step h2{margin:4px 0 2px;font-size:22px}.step p{margin:0;color:var(--muted)}
+.namegrid{display:grid;grid-template-columns:1fr .6fr .7fr 2fr;gap:12px}
+@media(max-width:860px){.namegrid{grid-template-columns:1fr 1fr}}
+.fname{margin-top:14px;padding:12px 16px;border-radius:10px;background:var(--surface);font:700 17px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.fname .ph{color:var(--muted);font-weight:400}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:26px;text-align:center;background:#fff;transition:border-color .15s,background .15s}
+.drop.over{border-color:var(--ink);background:var(--surface)}
+.drop p{margin:6px 0 0;color:var(--muted);font-size:15px}
+.files{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.file{display:grid;grid-template-columns:28px 64px 1fr auto;gap:12px;align-items:center;border:2px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff}
+.file.dragging{opacity:.45}.file.target{border-color:var(--ink)}
+.file .grip{cursor:grab;color:var(--muted);font-size:20px;text-align:center;user-select:none}
+.file .th{width:64px;height:64px;border-radius:6px;background:var(--surface);display:flex;align-items:center;justify-content:center;overflow:hidden;font:700 12px var(--text);color:var(--muted)}
+.file .th img{max-width:100%;max-height:100%;display:block}
+.file .nm{font-weight:700;overflow-wrap:anywhere}.file .meta{font-size:14px;color:var(--muted)}.file .note{font-size:13px;color:var(--warn)}
+.file .tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.file .pos{font:400 16px var(--display);margin-right:4px}
+.out-wrap{border:2px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}
+.out-wrap iframe{display:block;width:100%;height:78vh;border:0;background:#fff}
+.checkline{display:flex;gap:10px;align-items:flex-start;font-weight:700;margin:14px 0}
+.checkline input{width:22px;height:22px;margin-top:2px;flex:none}
+.after{border-radius:12px;background:var(--surface);padding:16px 18px;margin-top:16px}
+.after ol{margin:6px 0 0;padding-left:22px}
+.path{font-weight:700}
+.privacy{font-size:14px;color:var(--muted);margin-top:28px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<div class="bar" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div class="wrap">
+  <header class="top"><a href="../../" aria-label="Student Services home"><span class="logo" role="img" aria-label="Lorenzo Walker Technical College"></span></a><div class="who" id="who"></div></header>
+  <nav class="main" aria-label="Staff"><a href="../">Staff console</a><a href="./" aria-current="page">Combine records</a><a href="../passkeys/">Passkeys</a></nav>
+  <main id="main">
+    <h1>Combine records</h1>
+    <p class="sub">Combine one student’s files for <strong>one program</strong> into a single PDF, named the way ScanRIP expects. A student with two programs gets two combined PDFs. PDFs, Word files (.docx, .doc), text files and pictures (JPG, PNG, GIF) all work.</p>
+    <div id="state"><p class="muted">Loading…</p></div>
+
+    <div id="app" hidden>
+      <div class="step"><span class="n o">1</span><div><h2>Name the record</h2><p>The file name is built for you in the Student Records Guide format.</p></div></div>
+      <div class="card">
+        <div class="namegrid">
+          <div class="fld"><label for="sid">Student ID</label><input id="sid" type="text" inputmode="numeric" autocomplete="off" maxlength="12" spellcheck="false"></div>
+          <div class="fld"><label for="site">Site</label><input id="site" type="text" value="LWTC" readonly></div>
+          <div class="fld"><label for="sy">School year</label><select id="sy"></select></div>
+          <div class="fld"><label for="prog">Program</label><input id="prog" type="text" list="progList" maxlength="80" autocomplete="off"><datalist id="progList"></datalist></div>
+        </div>
+        <div class="fname" id="fname" aria-live="polite"></div>
+        <p class="hint" id="nameErr" role="alert"></p>
+      </div>
+
+      <div class="step"><span class="n g">2</span><div><h2>Add the files</h2><p>Add every document for this student and program. Nothing is uploaded: the files stay on this computer.</p></div></div>
+      <div class="drop" id="drop">
+        <button class="btn" type="button" id="pick">Add files</button>
+        <input type="file" id="fileIn" multiple hidden accept=".pdf,.jpg,.jpeg,.png,.gif,.docx,.doc,.txt,application/pdf,image/jpeg,image/png,image/gif,text/plain,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document">
+        <p>or drag files here · PDF, JPG, PNG, GIF, DOCX, DOC, TXT · up to 50 MB each</p>
+      </div>
+      <div id="addErr" role="alert"></div>
+
+      <div id="orderSec" hidden>
+        <div class="step"><span class="n y">3</span><div><h2>Put them in order</h2><p>Drag the files (or use Up and Down) into the order they should appear in DocVault. Turn any that are sideways.</p></div></div>
+        <ul class="files" id="list" aria-label="Files, in order"></ul>
+        <div class="toolbar" style="margin-top:14px"><button class="btn" type="button" id="combine">Combine</button><span class="muted" id="progress" role="status"></span></div>
+      </div>
+
+      <div id="checkSec" hidden>
+        <div class="step"><span class="n b">4</span><div><h2>Check before you save</h2><p>Scroll the combined PDF to confirm every page is there, in order and upright.</p></div></div>
+        <p class="summary" id="summary" style="font-weight:700"></p>
+        <div class="out-wrap"><iframe id="preview" title="Combined PDF preview"></iframe></div>
+        <div class="toolbar" style="margin-top:12px">
+          <label for="rotList" style="margin:0">Turn pages a quarter turn clockwise:</label>
+          <input id="rotList" type="text" placeholder="e.g. 3, 5-7" style="max-width:180px">
+          <button class="btn alt small" type="button" id="rotBtn">Turn</button>
+          <span class="muted" id="rotMsg" role="status"></span>
+        </div>
+        <label class="checkline"><input type="checkbox" id="checked"><span>I scrolled through the whole PDF: every page is there, in order and upright.</span></label>
+        <div class="toolbar"><button class="btn" type="button" id="save" disabled>Save PDF</button><button class="btn alt" type="button" id="back">Change the files</button></div>
+        <div class="after" id="after" hidden>
+          <strong id="savedAs"></strong>
+          <ol>
+            <li>Upload it to <span class="path">ScanRIP › Student › CTE Category A › LWTC</span>.</li>
+            <li>Verify it in <span class="path">DocVault</span>.</li>
+            <li>Delete the downloaded copy from this computer once it’s verified.</li>
+          </ol>
+          <div class="toolbar" style="margin:12px 0 0"><button class="btn alt" type="button" id="again">Combine another record</button></div>
+        </div>
+      </div>
+      <p class="privacy">Files are combined on this computer and are never sent to or kept by the Student Services site. The activity log records only that you combined records and how many files.</p>
+    </div>
+  </main>
+</div>
+<script src="../../assets/records-combine.js?v=20261215"></script>
+<script>
+(function(){
+  var $=function(s){return document.querySelector(s)},items=[],cfg=null,result=null,saved=false;
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+  function size(n){return n<1048576?Math.max(1,Math.round(n/1024))+' KB':(n/1048576).toFixed(1)+' MB'}
+  function state(msg,bad){var s=$('#state');s.textContent='';s.appendChild(el('div','banner '+(bad?'bad':'warn'),msg));$('#app').hidden=true}
+  function api(path,opts){opts=opts||{};opts.credentials='same-origin';opts.redirect='manual';return fetch(path,opts).then(function(r){return r.json().catch(function(){return {}}).then(function(j){if(!r.ok||j.ok===false){j.status=r.status;throw j}return j})})}
+  function loadScript(src,integrity){return new Promise(function(ok,no){var s=document.createElement('script');s.src=src;if(integrity){s.integrity=integrity;s.crossOrigin='use-credentials'}s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+  function sri(hex){var b='';for(var i=0;i<hex.length;i+=2)b+=String.fromCharCode(parseInt(hex.substr(i,2),16));return 'sha256-'+btoa(b)}
+  window.addEventListener('beforeunload',function(e){if(items.length&&!saved){e.preventDefault();e.returnValue=''}});
+
+  /* ---- file name: StudentID_LWTC_SY26-27_Program.pdf ---- */
+  function cleanProg(v){return String(v||'').replace(/[\\\/:*?"<>|\x00-\x1f]/g,' ').replace(/\s+/g,' ').trim().replace(/[. ]+$/,'')}
+  function nameParts(){return {id:$('#sid').value.trim(),site:'LWTC',sy:$('#sy').value,prog:cleanProg($('#prog').value)}}
+  function nameProblem(){var p=nameParts();if(!/^\d{5,12}$/.test(p.id))return 'Enter the student ID (numbers only).';if(!p.prog)return 'Enter the program.';return ''}
+  function fileName(){var p=nameParts();return p.id+'_'+p.site+'_'+p.sy+'_'+p.prog+'.pdf'}
+  function drawName(){
+    var p=nameParts(),box=$('#fname');box.textContent='';
+    [[p.id,'Student ID'],['_LWTC_',null],[p.sy,null],['_',null],[p.prog,'Program'],['.pdf',null]].forEach(function(x){box.appendChild(x[0]?document.createTextNode(x[0]):el('span','ph',x[1]))});
+    $('#nameErr').textContent='';markStale();
+  }
+  ['#sid','#prog','#sy'].forEach(function(s){$(s).addEventListener('input',drawName);$(s).addEventListener('change',drawName)});
+  $('#sid').addEventListener('input',function(){var v=$('#sid').value.replace(/\D/g,'');if(v!==$('#sid').value)$('#sid').value=v});
+
+  /* ---- adding files ---- */
+  function addFiles(list){
+    var box=$('#addErr');box.textContent='';var errs=[],got=[],jobs=[];
+    // read them all at once, but add them in the order they were picked
+    [].forEach.call(list,function(f,i){jobs.push(LWTCCombine.prepare(f).then(function(it){got[i]=it},function(e){errs.push(e&&e.message||('“'+f.name+'” couldn’t be read.'))}))});
+    return Promise.all(jobs).then(function(){
+      got.forEach(function(it){if(it)items.push(it)});
+      if(errs.length){var b=el('div','banner bad');var u=el('ul');errs.forEach(function(m){u.appendChild(el('li',null,m))});b.appendChild(el('strong',null,errs.length===1?'One file wasn’t added:':errs.length+' files weren’t added:'));b.appendChild(u);box.appendChild(b)}
+      drawList();markStale();
+    });
+  }
+  $('#pick').addEventListener('click',function(){$('#fileIn').click()});
+  $('#fileIn').addEventListener('change',function(){var f=$('#fileIn').files;if(f&&f.length)addFiles(f);$('#fileIn').value=''});
+  var drop=$('#drop');
+  ['dragenter','dragover'].forEach(function(ev){drop.addEventListener(ev,function(e){if(e.dataTransfer&&[].indexOf.call(e.dataTransfer.types,'Files')>-1){e.preventDefault();drop.classList.add('over')}})});
+  ['dragleave','drop'].forEach(function(ev){drop.addEventListener(ev,function(){drop.classList.remove('over')})});
+  drop.addEventListener('drop',function(e){if(e.dataTransfer&&e.dataTransfer.files.length){e.preventDefault();addFiles(e.dataTransfer.files)}});
+
+  /* ---- order ---- */
+  var dragFrom=-1;
+  function move(i,d){var j=i+d;if(j<0||j>=items.length)return;var t=items[i];items[i]=items[j];items[j]=t;drawList();markStale();var b=$('#list').children[j];if(b)b.querySelector(d<0?'.up':'.down').focus()}
+  function drawList(){
+    var ul=$('#list');ul.textContent='';$('#orderSec').hidden=!items.length;
+    items.forEach(function(it,i){
+      var li=el('li','file');li.draggable=true;li.setAttribute('aria-label',(i+1)+' of '+items.length+': '+it.name);
+      li.appendChild(el('span','grip','☰')).setAttribute('aria-hidden','true');
+      var th=el('div','th');if(it.thumb){var im=el('img');im.src=it.thumb;im.alt='';im.style.transform='rotate('+it.rotate+'deg)';th.appendChild(im)}else th.textContent=({pdf:'PDF',docx:'DOCX',doc:'DOC',txt:'TXT'})[it.kind]||'';
+      li.appendChild(th);
+      var info=el('div');var nm=el('div','nm');nm.appendChild(el('span','pos',(i+1)+'.'));nm.appendChild(document.createTextNode(' '+it.name));info.appendChild(nm);
+      info.appendChild(el('div','meta',size(it.size)+(it.pages?' · '+it.pages+(it.pages===1?' page':' pages'):'')+(it.rotate?' · turned '+it.rotate+'°':'')));
+      if(it.note)info.appendChild(el('div','note',it.note));li.appendChild(info);
+      var t=el('div','tools');
+      var up=el('button','btn alt small up','Up');up.type='button';up.disabled=i===0;up.setAttribute('aria-label','Move '+it.name+' up');up.addEventListener('click',function(){move(i,-1)});
+      var dn=el('button','btn alt small down','Down');dn.type='button';dn.disabled=i===items.length-1;dn.setAttribute('aria-label','Move '+it.name+' down');dn.addEventListener('click',function(){move(i,1)});
+      var rt=el('button','btn alt small','Turn');rt.type='button';rt.title='Turn every page of this file a quarter turn clockwise';rt.setAttribute('aria-label','Turn '+it.name+' a quarter turn');rt.addEventListener('click',function(){it.rotate=(it.rotate+90)%360;drawList();markStale()});
+      var rm=el('button','btn alt small danger','Remove');rm.type='button';rm.setAttribute('aria-label','Remove '+it.name);rm.addEventListener('click',function(){items.splice(i,1);drawList();markStale()});
+      t.appendChild(up);t.appendChild(dn);t.appendChild(rt);t.appendChild(rm);li.appendChild(t);
+      li.addEventListener('dragstart',function(e){dragFrom=i;li.classList.add('dragging');e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(i))});
+      li.addEventListener('dragend',function(){li.classList.remove('dragging');[].forEach.call(ul.children,function(c){c.classList.remove('target')})});
+      li.addEventListener('dragover',function(e){if(dragFrom<0)return;e.preventDefault();li.classList.add('target')});
+      li.addEventListener('dragleave',function(){li.classList.remove('target')});
+      li.addEventListener('drop',function(e){if(dragFrom<0)return;e.preventDefault();e.stopPropagation();var it2=items.splice(dragFrom,1)[0];items.splice(i,0,it2);dragFrom=-1;drawList();markStale()});
+      ul.appendChild(li);
+    });
+  }
+
+  /* ---- combine, check, save ---- */
+  var previewUrl='';
+  function markStale(){if(!result)return;result=null;$('#checkSec').hidden=true;$('#checked').checked=false;$('#save').disabled=true;if(previewUrl){URL.revokeObjectURL(previewUrl);previewUrl=''}$('#preview').removeAttribute('src')}
+  function show(bytes){
+    if(previewUrl)URL.revokeObjectURL(previewUrl);
+    previewUrl=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));$('#preview').src=previewUrl+'#view=FitH';
+  }
+  $('#combine').addEventListener('click',function(){
+    var np=nameProblem();if(np){$('#nameErr').textContent=np;$(np.indexOf('ID')>-1?'#sid':'#prog').focus();return}
+    if(!items.length)return;
+    var b=$('#combine');b.disabled=true;$('#progress').textContent='Combining…';saved=false;$('#after').hidden=true;
+    LWTCCombine.combine(items,{title:fileName().replace(/\.pdf$/,''),progress:function(i,n){$('#progress').textContent='Combining file '+(i+1)+' of '+n+'…'}}).then(function(r){
+      result=r;show(r.bytes);
+      $('#summary').textContent=items.length+(items.length===1?' file':' files')+' combined into '+r.pages+(r.pages===1?' page':' pages')+' · '+fileName();
+      $('#checkSec').hidden=false;$('#checked').checked=false;$('#save').disabled=true;$('#rotMsg').textContent='';$('#progress').textContent='';
+      $('#checkSec').scrollIntoView({behavior:'smooth',block:'start'});
+    }).catch(function(e){$('#progress').textContent='';var box=$('#addErr');box.textContent='';box.appendChild(el('div','banner bad',e&&e.user?e.message:'The files couldn’t be combined. Try again, or remove the last file you added.'))}).then(function(){b.disabled=false});
+  });
+  function parsePages(s,max){var out=[];String(s||'').split(/[,\s]+/).forEach(function(p){var m=/^(\d+)(?:-(\d+))?$/.exec(p);if(!m)return;var a=+m[1],b=m[2]?+m[2]:a;for(var n=Math.min(a,b);n<=Math.max(a,b)&&n<=max;n++)if(n>=1&&out.indexOf(n)<0)out.push(n)});return out}
+  $('#rotBtn').addEventListener('click',function(){
+    if(!result)return;var list=parsePages($('#rotList').value,result.pages);
+    if(!list.length){$('#rotMsg').textContent='Enter page numbers between 1 and '+result.pages+'.';return}
+    LWTCCombine.rotatePages(result.bytes,list).then(function(bytes){result.bytes=bytes;show(bytes);$('#checked').checked=false;$('#save').disabled=true;$('#rotMsg').textContent='Turned page'+(list.length===1?' ':'s ')+list.join(', ')+'. Check the preview again.';$('#rotList').value=''});
+  });
+  $('#checked').addEventListener('change',function(){$('#save').disabled=!$('#checked').checked});
+  $('#save').addEventListener('click',function(){
+    if(!result||!$('#checked').checked)return;
+    var name=fileName(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([result.bytes],{type:'application/pdf'}));a.download=name;document.body.appendChild(a);a.click();
+    setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000);
+    saved=true;$('#savedAs').textContent='Saved as '+name+'. Next:';$('#after').hidden=false;
+    // the activity log gets only the number of files (and, from your sign-in, who you are)
+    api('/api/staff/records/log',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({files:items.length})}).catch(function(){});
+  });
+  $('#back').addEventListener('click',function(){markStale();$('#orderSec').scrollIntoView({behavior:'smooth'})});
+  $('#again').addEventListener('click',function(){items.forEach(function(it){if(it.thumb)URL.revokeObjectURL(it.thumb)});items=[];saved=false;markStale();$('#sid').value='';$('#prog').value='';drawName();drawList();$('#addErr').textContent='';window.scrollTo({top:0,behavior:'smooth'});$('#sid').focus()});
+
+  /* ---- start ---- */
+  api('/api/staff/me').then(function(me){if(me.email)$('#who').textContent='Signed in as '+me.email}).catch(function(){});
+  api('/api/staff/records/config').then(function(j){
+    cfg=j;
+    var t=j.tools['pdf-lib'];if(!t||!t.ready){state('Combine records isn’t ready: the PDF engine hasn’t been uploaded. Ask a Student Services administrator.');return}
+    var jobs=[loadScript('/api/staff/records/tool/pdf-lib.js?v='+t.sha256.slice(0,12),sri(t.sha256))];
+    var m=j.tools.mammoth;if(m&&m.ready)jobs.push(loadScript('/api/staff/records/tool/mammoth.js?v='+m.sha256.slice(0,12),sri(m.sha256)).catch(function(){}));
+    return Promise.all(jobs).then(function(){
+      if(!window.PDFLib){state('The PDF engine couldn’t be loaded. Reload the page; if it keeps happening, ask an administrator to upload it again.',true);return}
+      var sy=$('#sy');j.schoolYears.options.forEach(function(o){var op=el('option',null,o);op.value=o;sy.appendChild(op)});sy.value=j.schoolYears.current;
+      var dl=$('#progList');(j.programs||[]).forEach(function(p){var o=el('option');o.value=p;dl.appendChild(o)});
+      if(!window.mammoth)$('#drop p').textContent='or drag files here · PDF, JPG, PNG, GIF, DOC, TXT · Word .docx files need the Word reader (ask an administrator)';
+      $('#state').textContent='';$('#app').hidden=false;drawName();
+    },function(){state('The PDF engine couldn’t be loaded. Reload the page; if it keeps happening, ask an administrator to upload it again.',true)});
+  }).catch(function(e){
+    if(e&&e.error==='disabled')state('Combine records is switched off. An administrator can switch it on in the administration site (Records).');
+    else if(e&&(e.status===403))state('You don’t have permission to use Combine records.',true);
+    else state('Combine records couldn’t be loaded. Check your connection and reload the page.',true);
+  });
+})();
+</script>
+</body>
+</html>
